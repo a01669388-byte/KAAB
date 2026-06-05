@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>KAAB — Certificado de Autenticidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Josefin+Sans:wght@100;200;300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5F0E8;
+    --ivory: #FAF7F2;
+    --gold: #B8965A;
+    --gold-light: #D4A96A;
+    --gold-pale: #E8D5B0;
+    --obsidian: #1A1612;
+    --espresso: #2C2318;
+    --warm-gray: #8A8178;
+    --jade: #4A6741;
+    --jade-light: #6B8E62;
+    --sienna: #8B4513;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--obsidian);
+    color: var(--cream);
+    font-family: 'Josefin Sans', sans-serif;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    overflow-x: hidden;
+  }
+
+  /* ── SCAN ANIMATION ── */
+  #scan-overlay {
+    position: fixed; inset: 0;
+    background: var(--obsidian);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  #scan-overlay.fade-out {
+    opacity: 0;
+    transform: scale(1.05);
+    pointer-events: none;
+  }
+  .scan-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 52px;
+    font-weight: 300;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    animation: glow 2s ease-in-out infinite;
+  }
+  .scan-sub {
+    font-size: 10px;
+    letter-spacing: 0.4em;
+    color: var(--warm-gray);
+    text-transform: uppercase;
+  }
+  .scan-line {
+    width: 120px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    animation: scan-pulse 1.5s ease-in-out infinite;
+    margin: 8px 0;
+  }
+  .scan-dots {
+    display: flex; gap: 8px;
+  }
+  .scan-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: dot-pulse 1.2s ease-in-out infinite;
+  }
+  .scan-dot:nth-child(2) { animation-delay: 0.2s; }
+  .scan-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes glow {
+    0%,100% { text-shadow: 0 0 20px rgba(184,150,90,0.3); }
+    50% { text-shadow: 0 0 40px rgba(184,150,90,0.7); }
+  }
+  @keyframes scan-pulse {
+    0%,100% { opacity: 0.3; transform: scaleX(0.5); }
+    50% { opacity: 1; transform: scaleX(1); }
+  }
+  @keyframes dot-pulse {
+    0%,100% { opacity: 0.3; transform: scale(0.7); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+
+  /* ── MAIN CONTENT ── */
+  #main { opacity: 0; transition: opacity 1s ease 0.2s; }
+  #main.visible { opacity: 1; }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100svh;
+    background: linear-gradient(180deg, #0D0B08 0%, var(--espresso) 60%, var(--obsidian) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 60px 24px 40px;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 40% at 50% 30%, rgba(184,150,90,0.08) 0%, transparent 70%);
+  }
+  .hero-ornament {
+    width: 1px;
+    height: 60px;
+    background: linear-gradient(180deg, transparent, var(--gold));
+    margin-bottom: 32px;
+    animation: grow-line 1.5s ease forwards;
+    transform-origin: top;
+    transform: scaleY(0);
+  }
+  @keyframes grow-line {
+    to { transform: scaleY(1); }
+  }
+  .hero-eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.5em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    animation: fade-up 1s ease 0.5s both;
+  }
+  .hero-brand {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(72px, 20vw, 110px);
+    font-weight: 300;
+    letter-spacing: 0.2em;
+    color: var(--cream);
+    line-height: 0.9;
+    animation: fade-up 1s ease 0.7s both;
+  }
+  .hero-tagline {
+    font-size: 9px;
+    letter-spacing: 0.5em;
+    color: var(--warm-gray);
+    text-transform: uppercase;
+    margin-top: 20px;
+    animation: fade-up 1s ease 0.9s both;
+  }
+  .hero-divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 36px 0;
+    animation: fade-up 1s ease 1.1s both;
+  }
+  .hero-divider-line { flex: 1; height: 1px; background: var(--gold); opacity: 0.3; max-width: 80px; }
+  .hero-divider-diamond {
+    width: 6px; height: 6px;
+    background: var(--gold);
+    transform: rotate(45deg);
+  }
+
+  .verified-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(184,150,90,0.08);
+    border: 1px solid rgba(184,150,90,0.25);
+    padding: 12px 24px;
+    border-radius: 2px;
+    animation: fade-up 1s ease 1.3s both;
+  }
+  .verified-icon { font-size: 16px; }
+  .verified-text { font-size: 9px; letter-spacing: 0.35em; color: var(--gold); text-transform: uppercase; }
+
+  .hero-scroll {
+    position: absolute; bottom: 32px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    animation: fade-up 1s ease 1.8s both;
+  }
+  .hero-scroll span { font-size: 8px; letter-spacing: 0.4em; color: var(--warm-gray); text-transform: uppercase; }
+  .scroll-arrow {
+    width: 1px; height: 32px;
+    background: linear-gradient(180deg, var(--gold), transparent);
+    animation: scroll-bounce 1.5s ease-in-out infinite;
+  }
+  @keyframes scroll-bounce {
+    0%,100% { transform: scaleY(0.5) translateY(-10px); opacity: 0.3; }
+    50% { transform: scaleY(1) translateY(0); opacity: 1; }
+  }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SECTIONS ── */
+  section { padding: 80px 24px; max-width: 640px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 8px;
+    letter-spacing: 0.6em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(184,150,90,0.2);
+  }
+
+  /* ── CERTIFICATE ── */
+  .certificate {
+    background: linear-gradient(135deg, #1E1A14 0%, #16130E 100%);
+    border: 1px solid rgba(184,150,90,0.2);
+    padding: 40px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .certificate::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .cert-header {
+    text-align: center;
+    margin-bottom: 36px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid rgba(184,150,90,0.15);
+  }
+  .cert-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.5em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .cert-product-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 36px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--cream);
+    line-height: 1.1;
+  }
+  .cert-collection {
+    font-size: 9px;
+    letter-spacing: 0.4em;
+    color: var(--warm-gray);
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .cert-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 16px;
+    margin-bottom: 32px;
+  }
+  .cert-field label {
+    display: block;
+    font-size: 7px;
+    letter-spacing: 0.5em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .cert-field value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--cream);
+    display: block;
+  }
+  .cert-field.full { grid-column: 1 / -1; }
+
+  .cert-qr-section {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding-top: 28px;
+    border-top: 1px solid rgba(184,150,90,0.15);
+  }
+  .qr-placeholder {
+    width: 64px; height: 64px;
+    background: var(--cream);
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-template-rows: repeat(7, 1fr);
+    padding: 4px;
+    gap: 1px;
+  }
+  .qr-cell { background: var(--obsidian); border-radius: 0; }
+  .qr-cell.white { background: var(--cream); }
+
+  .cert-serial {
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--warm-gray);
+  }
+  .cert-serial strong {
+    display: block;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    font-weight: 400;
+    margin-bottom: 4px;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid rgba(184,150,90,0.15);
+    margin-bottom: 48px;
+    gap: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    background: none;
+    border: none;
+    color: var(--warm-gray);
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 8px;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    padding: 16px 20px;
+    cursor: pointer;
+    white-space: nowrap;
+    position: relative;
+    transition: color 0.3s;
+    flex-shrink: 0;
+  }
+  .tab-btn.active {
+    color: var(--gold);
+  }
+  .tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 1px;
+    background: var(--gold);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── STORYTELLING ── */
+  .story-chapter {
+    margin-bottom: 48px;
+    animation: fade-up 0.6s ease both;
+  }
+  .story-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 72px;
+    font-weight: 300;
+    color: rgba(184,150,90,0.08);
+    line-height: 1;
+    margin-bottom: -20px;
+  }
+  .story-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--cream);
+    margin-bottom: 16px;
+  }
+  .story-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    font-weight: 300;
+    line-height: 1.8;
+    color: rgba(245,240,232,0.75);
+  }
+  .story-divider {
+    width: 40px; height: 1px;
+    background: var(--gold);
+    opacity: 0.4;
+    margin: 40px 0;
+  }
+
+  /* ── ARTISAN PROFILE ── */
+  .artisan-hero {
+    background: linear-gradient(135deg, #1A1612 0%, #0F0C09 100%);
+    border: 1px solid rgba(184,150,90,0.15);
+    padding: 40px 32px;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .artisan-hero::after {
+    content: '';
+    position: absolute;
+    right: -30px; top: -30px;
+    width: 120px; height: 120px;
+    border: 1px solid rgba(184,150,90,0.08);
+    border-radius: 50%;
+  }
+  .artisan-photo-ring {
+    width: 88px; height: 88px;
+    border-radius: 50%;
+    border: 1px solid rgba(184,150,90,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+    background: rgba(184,150,90,0.05);
+    position: relative;
+  }
+  .artisan-photo-ring::before {
+    content: '';
+    position: absolute; inset: -4px;
+    border-radius: 50%;
+    border: 1px solid rgba(184,150,90,0.1);
+  }
+  .artisan-initials {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 300;
+    color: var(--gold);
+  }
+  .artisan-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 300;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+  .artisan-title {
+    font-size: 8px;
+    letter-spacing: 0.5em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .artisan-message {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-style: italic;
+    font-weight: 300;
+    color: rgba(245,240,232,0.8);
+    line-height: 1.7;
+    border-left: 1px solid rgba(184,150,90,0.3);
+    padding-left: 20px;
+    margin-top: 24px;
+  }
+
+  .artisan-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    margin-bottom: 2px;
+  }
+  .stat-card {
+    background: rgba(184,150,90,0.04);
+    border: 1px solid rgba(184,150,90,0.1);
+    padding: 24px 20px;
+    text-align: center;
+  }
+  .stat-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 40px;
+    font-weight: 300;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .stat-label {
+    font-size: 7px;
+    letter-spacing: 0.4em;
+    color: var(--warm-gray);
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+  .stat-card.full {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+  .stat-card.full .stat-number { font-size: 28px; }
+
+  /* ── COLLECTION ── */
+  .collection-intro {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 300;
+    color: rgba(245,240,232,0.7);
+    line-height: 1.7;
+    margin-bottom: 40px;
+  }
+  .hat-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .hat-card {
+    background: rgba(184,150,90,0.04);
+    border: 1px solid rgba(184,150,90,0.1);
+    padding: 28px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background 0.3s, border-color 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .hat-card:hover, .hat-card.active {
+    background: rgba(184,150,90,0.08);
+    border-color: rgba(184,150,90,0.3);
+  }
+  .hat-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--gold);
+    transform: scaleY(0);
+    transition: transform 0.3s;
+    transform-origin: bottom;
+  }
+  .hat-card.active::before { transform: scaleY(1); }
+  .hat-card-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-style: italic;
+    font-weight: 300;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+  .hat-card-sub {
+    font-size: 8px;
+    letter-spacing: 0.4em;
+    color: var(--warm-gray);
+    text-transform: uppercase;
+  }
+  .hat-card-motif {
+    font-size: 32px;
+    opacity: 0.6;
+  }
+
+  /* ── SUSTAINABILITY ── */
+  .impact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    margin-bottom: 40px;
+  }
+  .impact-item {
+    background: rgba(74,103,65,0.08);
+    border: 1px solid rgba(74,103,65,0.2);
+    padding: 28px 20px;
+    text-align: center;
+  }
+  .impact-icon { font-size: 28px; margin-bottom: 12px; display: block; }
+  .impact-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 300;
+    color: var(--jade-light);
+    margin-bottom: 6px;
+  }
+  .impact-desc {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--warm-gray);
+    line-height: 1.6;
+  }
+
+  /* ── AR SECTION ── */
+  .ar-teaser {
+    background: linear-gradient(135deg, #0F1A0E 0%, #0A0F09 100%);
+    border: 1px solid rgba(107,142,98,0.2);
+    padding: 48px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .ar-teaser::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(107,142,98,0.1), transparent 60%);
+  }
+  .ar-icon {
+    font-size: 48px;
+    margin-bottom: 20px;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .ar-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--cream);
+    margin-bottom: 12px;
+  }
+  .ar-desc {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--warm-gray);
+    margin-bottom: 32px;
+    line-height: 1.8;
+  }
+  .ar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(107,142,98,0.15);
+    border: 1px solid rgba(107,142,98,0.4);
+    color: var(--jade-light);
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 9px;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    padding: 16px 32px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-decoration: none;
+  }
+  .ar-btn:hover {
+    background: rgba(107,142,98,0.25);
+    border-color: rgba(107,142,98,0.6);
+  }
+  .ar-note {
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    color: rgba(138,129,120,0.6);
+    margin-top: 20px;
+  }
+
+  /* ── TECH ARCHITECTURE ── */
+  .arch-section { background: var(--obsidian); }
+  .arch-diagram {
+    background: #0A0907;
+    border: 1px solid rgba(184,150,90,0.1);
+    padding: 32px 24px;
+    font-family: 'Josefin Sans', monospace;
+    font-size: 10px;
+    color: var(--warm-gray);
+    letter-spacing: 0.05em;
+    overflow-x: auto;
+  }
+  .arch-node {
+    display: inline-block;
+    border: 1px solid rgba(184,150,90,0.25);
+    padding: 6px 14px;
+    color: var(--gold);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    margin: 4px 2px;
+    white-space: nowrap;
+  }
+  .arch-node.primary {
+    background: rgba(184,150,90,0.08);
+    border-color: rgba(184,150,90,0.4);
+  }
+  .arch-node.green {
+    border-color: rgba(74,103,65,0.4);
+    color: var(--jade-light);
+    background: rgba(74,103,65,0.06);
+  }
+  .arch-connector {
+    color: rgba(184,150,90,0.3);
+    margin: 0 4px;
+    font-size: 12px;
+  }
+  .arch-layer {
+    margin-bottom: 24px;
+  }
+  .arch-layer-label {
+    font-size: 7px;
+    letter-spacing: 0.5em;
+    color: rgba(138,129,120,0.5);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .arch-layer-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(184,150,90,0.07);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 60px 24px 40px;
+    text-align: center;
+    border-top: 1px solid rgba(184,150,90,0.1);
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .footer-brand {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .footer-sub {
+    font-size: 8px;
+    letter-spacing: 0.5em;
+    color: var(--warm-gray);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+  .footer-links {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 40px;
+  }
+  .footer-link {
+    font-size: 8px;
+    letter-spacing: 0.3em;
+    color: var(--warm-gray);
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .footer-link:hover { color: var(--gold); }
+  .footer-copy {
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    color: rgba(138,129,120,0.4);
+    text-transform: uppercase;
+    line-height: 1.8;
+  }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── NAVIGATION DOTS ── */
+  .nav-dots {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 50;
+  }
+  .nav-dot {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: rgba(184,150,90,0.3);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .nav-dot.active {
+    background: var(--gold);
+    transform: scale(1.5);
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 1px;
+    background: var(--gold);
+    z-index: 60;
+    transition: width 0.1s;
+    box-shadow: 0 0 8px rgba(184,150,90,0.5);
+  }
+
+  /* hat model selector detail */
+  .model-detail {
+    display: none;
+    padding: 24px 28px;
+    background: rgba(184,150,90,0.03);
+    border: 1px solid rgba(184,150,90,0.08);
+    border-top: none;
+  }
+  .model-detail.active { display: block; }
+  .model-detail-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    font-weight: 300;
+    color: rgba(245,240,232,0.7);
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+  .model-detail-specs {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .model-spec {
+    font-size: 8px;
+    letter-spacing: 0.3em;
+    color: var(--warm-gray);
+    text-transform: uppercase;
+  }
+  .model-spec strong {
+    display: block;
+    color: var(--gold);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    margin-bottom: 2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Progress bar -->
+<div class="progress-bar" id="progress"></div>
+
+<!-- Nav dots -->
+<nav class="nav-dots" id="navDots">
+  <div class="nav-dot active" data-target="hero" title="Inicio"></div>
+  <div class="nav-dot" data-target="certificate" title="Certificado"></div>
+  <div class="nav-dot" data-target="storytelling" title="Historia"></div>
+  <div class="nav-dot" data-target="artisan" title="Artesana"></div>
+  <div class="nav-dot" data-target="collection" title="Colección"></div>
+  <div class="nav-dot" data-target="sustainability" title="Sustentabilidad"></div>
+  <div class="nav-dot" data-target="ar" title="AR Try-On"></div>
+</nav>
+
+<!-- SCAN ANIMATION -->
+<div id="scan-overlay">
+  <div class="scan-logo">KAAB</div>
+  <div class="scan-line"></div>
+  <div class="scan-sub">Verificando autenticidad</div>
+  <div class="scan-dots">
+    <div class="scan-dot"></div>
+    <div class="scan-dot"></div>
+    <div class="scan-dot"></div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="main">
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-ornament"></div>
+    <div class="hero-eyebrow">Artesanía Maya de Yucatán</div>
+    <div class="hero-brand">KAAB</div>
+    <div class="hero-tagline">Jipi Japa · Hecho a mano · Edición limitada</div>
+    <div class="hero-divider">
+      <div class="hero-divider-line"></div>
+      <div class="hero-divider-diamond"></div>
+      <div class="hero-divider-line"></div>
+    </div>
+    <div class="verified-badge">
+      <span class="verified-icon">✦</span>
+      <span class="verified-text">Producto auténtico verificado</span>
+    </div>
+    <div class="hero-scroll">
+      <span>Descubrir</span>
+      <div class="scroll-arrow"></div>
+    </div>
+  </section>
+
+  <!-- CERTIFICATE -->
+  <section id="certificate">
+    <div class="section-label reveal">01 — Certificado de Autenticidad</div>
+    <div class="certificate reveal">
+      <div class="cert-header">
+        <div class="cert-title">Certificado de Autenticidad</div>
+        <div class="cert-product-name">La Mariposa Monarca</div>
+        <div class="cert-collection">Colección Tierra · Temporada 2025</div>
+      </div>
+      <div class="cert-grid">
+        <div class="cert-field">
+          <label>Modelo</label>
+          <value>La Mariposa Monarca</value>
+        </div>
+        <div class="cert-field">
+          <label>Colección</label>
+          <value>Tierra 2025</value>
+        </div>
+        <div class="cert-field">
+          <label>Número de serie</label>
+          <value>KBT-2025-0047</value>
+        </div>
+        <div class="cert-field">
+          <label>Fecha de creación</label>
+          <value>14 Marzo 2025</value>
+        </div>
+        <div class="cert-field">
+          <label>País de origen</label>
+          <value>México</value>
+        </div>
+        <div class="cert-field">
+          <label>Comunidad</label>
+          <value>Cuch Holoch, Yucatán</value>
+        </div>
+        <div class="cert-field">
+          <label>Artesana maestra</label>
+          <value>Lupita</value>
+        </div>
+        <div class="cert-field">
+          <label>Horas de elaboración</label>
+          <value>38 horas</value>
+        </div>
+        <div class="cert-field full">
+          <label>Materiales</label>
+          <value>Fibra de Jipi Japa 100% natural · Sin químicos · Pinturas orgánicas</value>
+        </div>
+      </div>
+      <div class="cert-qr-section">
+        <!-- Simulated QR pattern -->
+        <div class="qr-placeholder" id="qrGrid"></div>
+        <div class="cert-serial">
+          <strong>KBT-2025-0047</strong>
+          Pasaporte digital registrado<br>kaab.mx/verify/KBT-2025-0047
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORYTELLING -->
+  <section id="storytelling">
+    <div class="section-label reveal">02 — Historia & Herencia</div>
+    <div class="tabs reveal">
+      <button class="tab-btn active" data-tab="origen">Origen</button>
+      <button class="tab-btn" data-tab="proceso">Proceso</button>
+      <button class="tab-btn" data-tab="cultura">Cultura Maya</button>
+      <button class="tab-btn" data-tab="impacto">Impacto</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-origen">
+      <div class="story-chapter">
+        <div class="story-number">I</div>
+        <div class="story-title">El origen de una tradición milenaria</div>
+        <div class="story-text">
+          En las tierras sagradas de la península de Yucatán, entre la selva y el cenote, las manos de las familias mayas han tejido durante siglos una fibra conocida como Jipi Japa. No es simplemente un material. Es memoria viva, transmitida de abuela a nieta, de generación en generación, con la misma paciencia con que crecen las palmas.
+        </div>
+      </div>
+      <div class="story-divider"></div>
+      <div class="story-chapter">
+        <div class="story-number">II</div>
+        <div class="story-title">Cuch Holoch: la comunidad que teje el tiempo</div>
+        <div class="story-text">
+          La comunidad de Cuch Holoch, en Yucatán, es el hogar de artesanas que han preservado esta técnica cuando el mundo moderno amenazaba con olvidarla. Aquí, entre conversaciones en maya y el sonido del viento entre las palmas, nació KAAB — palabra maya que significa miel — como un puente entre el pasado y el futuro del lujo consciente.
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-proceso">
+      <div class="story-chapter">
+        <div class="story-number">I</div>
+        <div class="story-title">La cosecha de la fibra</div>
+        <div class="story-text">
+          Cada sombrero comienza con la selección manual de las palmas de Jipi Japa en su punto exacto de madurez. Las hojas más tiernas son cortadas al amanecer, cuando la humedad del clima yucateco las mantiene flexibles y receptivas al trabajo artesanal.
+        </div>
+      </div>
+      <div class="story-divider"></div>
+      <div class="story-chapter">
+        <div class="story-number">II</div>
+        <div class="story-title">El tejido desde las cuevas mayas</div>
+        <div class="story-text">
+          La técnica ancestral exige que el tejido se realice en entornos de alta humedad para preservar la flexibilidad de la fibra. Las artesanas trabajan en cuevas o espacios especiales donde las condiciones naturales permiten un tejido fino y uniforme. Un sombrero KAAB puede requerir entre 30 y 60 horas de trabajo concentrado.
+        </div>
+      </div>
+      <div class="story-divider"></div>
+      <div class="story-chapter">
+        <div class="story-number">III</div>
+        <div class="story-title">El arte pictórico sobre la fibra</div>
+        <div class="story-text">
+          Cada sombrero es también una obra de arte visual. Las artesanas de Cuch Holoch aplican pigmentos naturales y pinturas orgánicas para crear los motivos únicos de cada modelo — la mariposa monarca, el águila, el ajolote — transformando cada pieza en un objeto de colección irrepetible.
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-cultura">
+      <div class="story-chapter">
+        <div class="story-number">I</div>
+        <div class="story-title">KAAB: la miel del conocimiento</div>
+        <div class="story-text">
+          En la cosmología maya, la miel era sagrada. Representaba el fruto del trabajo colectivo, la paciencia de construir algo extraordinario gota a gota, flor a flor. El nombre KAAB lleva ese significado: cada sombrero es el resultado de un trabajo que no admite prisa, que no admite imitación.
+        </div>
+      </div>
+      <div class="story-divider"></div>
+      <div class="story-chapter">
+        <div class="story-number">II</div>
+        <div class="story-title">Un artefacto cultural, no solo un accesorio</div>
+        <div class="story-text">
+          Al usar un sombrero KAAB, el portador se convierte en guardián de una tradición que de otro modo podría desaparecer. No es consumo; es participación en la preservación de un patrimonio inmaterial de la humanidad. Cada pieza contiene siglos de saber acumulado en sus fibras.
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-impacto">
+      <div class="story-chapter">
+        <div class="story-number">I</div>
+        <div class="story-title">Comercio justo como filosofía, no como marketing</div>
+        <div class="story-text">
+          KAAB opera bajo un modelo de precio justo donde el valor de cada sombrero se distribuye de forma transparente hacia la artesana, su familia y su comunidad. No se trata de caridad; se trata de reconocer el valor real de un trabajo extraordinario.
+        </div>
+      </div>
+      <div class="story-divider"></div>
+      <div class="story-chapter">
+        <div class="story-number">II</div>
+        <div class="story-title">Preservando el idioma a través del oficio</div>
+        <div class="story-text">
+          La transmisión del oficio artesanal en Cuch Holoch va de la mano con la preservación del idioma maya. Al mantener viva la práctica, se mantiene vivo el vocabulario, los rituales, la forma de entender el mundo que solo existe dentro de esta tradición.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARTISAN -->
+  <section id="artisan">
+    <div class="section-label reveal">03 — La Artesana</div>
+    <div class="artisan-hero reveal">
+      <div class="artisan-photo-ring">
+        <div class="artisan-initials">L</div>
+      </div>
+      <div class="artisan-name">Lupita</div>
+      <div class="artisan-title">Artesana Maestra · Cuch Holoch, Yucatán</div>
+      <div class="artisan-message">
+        "Este sombrero fue tejido con mis manos en Cuch Holoch, Yucatán. Cada fibra lleva el conocimiento de mis abuelas y la esperanza de mis hijas."
+        <br><br>— Lupita, Artesana Maestra KAAB
+      </div>
+    </div>
+
+    <div class="artisan-stats reveal">
+      <div class="stat-card">
+        <div class="stat-number">38</div>
+        <div class="stat-label">Horas de elaboración de esta pieza</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">3ª</div>
+        <div class="stat-label">Generación de artesanas en su familia</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">12</div>
+        <div class="stat-label">Años como artesana certificada</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">240+</div>
+        <div class="stat-label">Piezas elaboradas con KAAB</div>
+      </div>
+      <div class="stat-card full">
+        <div>
+          <div class="stat-label" style="margin-bottom:6px">Comunidad</div>
+          <div style="font-family:'Cormorant Garamond',serif; font-size:20px; color:var(--cream);">Cuch Holoch · Yucatán, México</div>
+        </div>
+        <div class="stat-number" style="font-size:24px; color:var(--jade-light);">✦</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLLECTION -->
+  <section id="collection">
+    <div class="section-label reveal">04 — La Colección</div>
+    <div class="collection-intro reveal">
+      Cada modelo de la Colección Tierra 2025 representa un ser vivo de la cosmología mexicana, pintado a mano sobre fibra Jipi Japa por las artesanas de Cuch Holoch.
+    </div>
+    <div class="hat-cards reveal">
+
+      <div class="hat-card active" onclick="selectHat(0)">
+        <div>
+          <div class="hat-card-name">La Mariposa Monarca</div>
+          <div class="hat-card-sub">Modelo 01 · Edición limitada 30 piezas</div>
+        </div>
+        <div class="hat-card-motif">🦋</div>
+      </div>
+      <div class="model-detail active" id="model-0">
+        <div class="model-detail-text">La mariposa monarca, símbolo de migración y transformación, pintada con pigmentos cálidos sobre fibra natural. Una de las piezas más solicitadas de la colección.</div>
+        <div class="model-detail-specs">
+          <div class="model-spec"><strong>€ 580</strong>PVP Boutique</div>
+          <div class="model-spec"><strong>30 pzs</strong>Edición</div>
+          <div class="model-spec"><strong>45 hrs</strong>Elaboración</div>
+        </div>
+      </div>
+
+      <div class="hat-card" onclick="selectHat(1)">
+        <div>
+          <div class="hat-card-name">El Águila</div>
+          <div class="hat-card-sub">Modelo 02 · Edición limitada 30 piezas</div>
+        </div>
+        <div class="hat-card-motif">🦅</div>
+      </div>
+      <div class="model-detail" id="model-1">
+        <div class="model-detail-text">El águila real, presente en la identidad nacional mexicana, reinterpretada desde la visión maya yucateca. Técnica de pirografía sobre fibra natural.</div>
+        <div class="model-detail-specs">
+          <div class="model-spec"><strong>€ 620</strong>PVP Boutique</div>
+          <div class="model-spec"><strong>30 pzs</strong>Edición</div>
+          <div class="model-spec"><strong>50 hrs</strong>Elaboración</div>
+        </div>
+      </div>
+
+      <div class="hat-card" onclick="selectHat(2)">
+        <div>
+          <div class="hat-card-name">El Ajolote</div>
+          <div class="hat-card-sub">Modelo 03 · Edición limitada 30 piezas</div>
+        </div>
+        <div class="hat-card-motif">🐊</div>
+      </div>
+      <div class="model-detail" id="model-2">
+        <div class="model-detail-text">El ajolote, ser mítico del México profundo, símbolo de resiliencia y regeneración. Pintado en tonos rosados sobre la calidez de la fibra natural.</div>
+        <div class="model-detail-specs">
+          <div class="model-spec"><strong>€ 580</strong>PVP Boutique</div>
+          <div class="model-spec"><strong>30 pzs</strong>Edición</div>
+          <div class="model-spec"><strong>38 hrs</strong>Elaboración</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SUSTAINABILITY -->
+  <section id="sustainability">
+    <div class="section-label reveal">05 — Sustentabilidad & Impacto</div>
+    <div class="impact-grid reveal">
+      <div class="impact-item">
+        <span class="impact-icon">🌿</span>
+        <div class="impact-title">Zero químicos</div>
+        <div class="impact-desc">Fibra 100% natural sin tratamientos químicos ni blanqueadores industriales</div>
+      </div>
+      <div class="impact-item">
+        <span class="impact-icon">🤝</span>
+        <div class="impact-title">Precio justo</div>
+        <div class="impact-desc">Modelo de distribución transparente con retribución directa a la artesana</div>
+      </div>
+      <div class="impact-item">
+        <span class="impact-icon">🌎</span>
+        <div class="impact-title">Huella mínima</div>
+        <div class="impact-desc">Producción local, materia prima de la región, transporte optimizado</div>
+      </div>
+      <div class="impact-item">
+        <span class="impact-icon">📚</span>
+        <div class="impact-title">Patrimonio vivo</div>
+        <div class="impact-desc">Cada venta financia la transmisión del oficio a la siguiente generación</div>
+      </div>
+    </div>
+
+    <!-- EU DPP compliance note -->
+    <div class="certificate reveal" style="padding: 28px 28px;">
+      <div class="cert-title" style="text-align:left; margin-bottom:16px;">Pasaporte Digital Europeo · EU DPP</div>
+      <div class="story-text" style="font-size:15px;">
+        Este producto está diseñado en conformidad con los marcos del <em>Digital Product Passport</em> de la Unión Europea (ESPR 2024). La trazabilidad completa de materiales, artesana y cadena de suministro está disponible para verificación regulatoria.
+      </div>
+      <div style="margin-top:20px; display:flex; gap:12px; flex-wrap:wrap;">
+        <div class="arch-node green">EU ESPR Ready</div>
+        <div class="arch-node green">Blockchain Verified</div>
+        <div class="arch-node green">Fair Trade Certified</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AR TRY-ON -->
+  <section id="ar">
+    <div class="section-label reveal">06 — Virtual Try-On</div>
+    <div class="ar-teaser reveal">
+      <span class="ar-icon">◈</span>
+      <div class="ar-title">Pruébate el sombrero en realidad aumentada</div>
+      <div class="ar-desc">
+        Experiencia WebAR sin necesidad de descargar ninguna aplicación.<br>
+        Compatible con iPhone y Android · Powered by 8th Wall
+      </div>
+      <a class="ar-btn" href="tryon.html">
+        ◈ &nbsp; Activar AR Try-On
+      </a>
+      <div class="ar-note">No se requiere instalación · Funciona en Safari y Chrome · iOS 14+ y Android 10+</div>
+    </div>
+  </section>
+
+  <!-- TECH ARCHITECTURE -->
+  <section id="architecture" style="padding-top:40px;">
+    <div class="section-label reveal">07 — Arquitectura Técnica</div>
+    <div class="arch-diagram reveal">
+
+      <div class="arch-layer">
+        <div class="arch-layer-label">CLIENT LAYER</div>
+        <div>
+          <span class="arch-node primary">QR Scan (Mobile)</span>
+          <span class="arch-connector">→</span>
+          <span class="arch-node primary">Next.js Web App</span>
+          <span class="arch-connector">→</span>
+          <span class="arch-node">WebAR (8th Wall)</span>
+        </div>
+      </div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-label">API LAYER</div>
+        <div>
+          <span class="arch-node primary">NestJS REST API</span>
+          <span class="arch-connector">+</span>
+          <span class="arch-node">GraphQL</span>
+          <span class="arch-connector">+</span>
+          <span class="arch-node">Auth (Clerk)</span>
+        </div>
+      </div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-label">DATA LAYER</div>
+        <div>
+          <span class="arch-node primary">PostgreSQL</span>
+          <span class="arch-connector">+</span>
+          <span class="arch-node">AWS S3</span>
+          <span class="arch-connector">+</span>
+          <span class="arch-node green">Blockchain (DPP)</span>
+        </div>
+      </div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-label">ANALYTICS LAYER</div>
+        <div>
+          <span class="arch-node">GA4</span>
+          <span class="arch-connector">+</span>
+          <span class="arch-node">Mixpanel</span>
+          <span class="arch-connector">+</span>
+          <span class="arch-node">HubSpot CRM</span>
+        </div>
+      </div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-label">HOSTING</div>
+        <div>
+          <span class="arch-node primary">Vercel (Frontend)</span>
+          <span class="arch-connector">+</span>
+          <span class="arch-node primary">AWS (Backend)</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- DB Schema summary -->
+    <div style="margin-top: 2px;" class="reveal">
+      <div class="arch-diagram">
+        <div class="arch-layer">
+          <div class="arch-layer-label">Database Schema · Core Tables</div>
+          <div style="display:flex; flex-direction:column; gap:8px; font-size:9px; color: var(--warm-gray);">
+            <div><span style="color:var(--gold)">products</span> (id, serial_no, model_id, artisan_id, collection_id, created_at, qr_code)</div>
+            <div><span style="color:var(--gold)">artisans</span> (id, name, community_id, photo_url, bio, generation, hours_experience)</div>
+            <div><span style="color:var(--gold)">communities</span> (id, name, region, state, country, gps_coordinates)</div>
+            <div><span style="color:var(--gold)">qr_scans</span> (id, product_id, timestamp, country, city, device, browser, session_id)</div>
+            <div><span style="color:var(--gold)">ar_sessions</span> (id, product_id, qr_scan_id, duration_sec, model_viewed, completed)</div>
+            <div><span style="color:var(--gold)">product_passports</span> (id, product_id, material_chain, sustainability_score, eu_dpp_hash)</div>
+            <div><span style="color:var(--gold)">ownership_records</span> (id, product_id, owner_email, transfer_date, blockchain_tx)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-brand">KAAB</div>
+    <div class="footer-sub">Artesanía Maya de Yucatán · Hecho a mano con amor y tiempo</div>
+    <div class="footer-links">
+      <a href="#" class="footer-link">Colección</a>
+      <a href="#" class="footer-link">Nosotros</a>
+      <a href="#" class="footer-link">Boutiques</a>
+      <a href="#" class="footer-link">Contacto</a>
+    </div>
+    <div class="footer-copy">
+      © 2025 KAAB · Cuch Holoch, Yucatán, México<br>
+      Todos los derechos reservados · Pasaporte Digital EU DPP Compliant
+    </div>
+  </footer>
+
+</div><!-- /#main -->
+
+<script>
+// ── BOOT SEQUENCE ──
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('scan-overlay').classList.add('fade-out');
+    setTimeout(() => {
+      document.getElementById('scan-overlay').style.display = 'none';
+      document.getElementById('main').classList.add('visible');
+      initScrollReveal();
+    }, 800);
+  }, 2800);
+});
+
+// ── QR PATTERN ──
+const qrEl = document.getElementById('qrGrid');
+const pattern = [
+  1,1,1,0,1,1,1,
+  1,0,1,0,1,0,1,
+  1,1,1,1,0,0,0,
+  0,1,0,1,0,1,0,
+  1,1,1,0,1,1,1,
+  1,0,1,1,0,0,1,
+  1,1,1,0,0,1,0,
+];
+pattern.forEach(v => {
+  const c = document.createElement('div');
+  c.className = 'qr-cell' + (v ? '' : ' white');
+  qrEl.appendChild(c);
+});
+
+// ── TABS ──
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── HAT SELECTOR ──
+function selectHat(i) {
+  document.querySelectorAll('.hat-card').forEach((c,idx) => {
+    c.classList.toggle('active', idx === i);
+  });
+  document.querySelectorAll('.model-detail').forEach((d,idx) => {
+    d.classList.toggle('active', idx === i);
+  });
+}
+
+// ── SCROLL REVEAL ──
+function initScrollReveal() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+}
+
+// ── PROGRESS BAR ──
+window.addEventListener('scroll', () => {
+  const doc = document.documentElement;
+  const pct = (doc.scrollTop / (doc.scrollHeight - doc.clientHeight)) * 100;
+  document.getElementById('progress').style.width = pct + '%';
+  updateNavDots();
+});
+
+// ── NAV DOTS ──
+const sections = ['hero','certificate','storytelling','artisan','collection','sustainability','ar'];
+function updateNavDots() {
+  const scrollY = window.scrollY + window.innerHeight * 0.4;
+  let active = 0;
+  sections.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el && el.offsetTop <= scrollY) active = i;
+  });
+  document.querySelectorAll('.nav-dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i === active);
+  });
+}
+document.querySelectorAll('.nav-dot').forEach((dot, i) => {
+  dot.addEventListener('click', () => {
+    document.getElementById(sections[i])?.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+</script>
+</body>
+</html>

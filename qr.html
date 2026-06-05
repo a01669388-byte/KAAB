@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAAB — Generador de QR</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Josefin+Sans:wght@100;300;400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --gold: #B8965A;
+  --cream: #F5F0E8;
+  --obsidian: #1A1612;
+  --warm-gray: #8A8178;
+}
+body {
+  background: var(--obsidian);
+  color: var(--cream);
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 24px 80px;
+}
+.brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 48px;
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.subtitle {
+  font-size: 8px;
+  letter-spacing: 0.6em;
+  color: var(--warm-gray);
+  text-transform: uppercase;
+  margin-bottom: 48px;
+}
+.card {
+  background: #1E1A14;
+  border: 1px solid rgba(184,150,90,0.2);
+  padding: 40px 32px;
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.field-label {
+  font-size: 8px;
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: block;
+}
+input, select {
+  width: 100%;
+  background: rgba(184,150,90,0.04);
+  border: 1px solid rgba(184,150,90,0.2);
+  color: var(--cream);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.05em;
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  outline: none;
+  transition: border-color 0.3s;
+}
+input:focus, select:focus { border-color: rgba(184,150,90,0.5); }
+select option { background: #1E1A14; }
+
+.gen-btn {
+  width: 100%;
+  background: rgba(184,150,90,0.1);
+  border: 1px solid rgba(184,150,90,0.4);
+  color: var(--gold);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+  margin-bottom: 32px;
+}
+.gen-btn:hover {
+  background: rgba(184,150,90,0.18);
+  border-color: rgba(184,150,90,0.7);
+}
+
+/* QR Output */
+#qr-output { display: none; }
+#qr-output.show { display: block; }
+
+.qr-divider {
+  height: 1px;
+  background: rgba(184,150,90,0.15);
+  margin-bottom: 32px;
+}
+.qr-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+#qr-canvas {
+  padding: 16px;
+  background: var(--cream);
+  display: block;
+}
+.qr-serial {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--gold);
+  letter-spacing: 0.15em;
+  text-align: center;
+}
+.qr-url {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--warm-gray);
+  text-align: center;
+  word-break: break-all;
+  line-height: 1.6;
+}
+.download-btn {
+  display: inline-block;
+  background: rgba(184,150,90,0.08);
+  border: 1px solid rgba(184,150,90,0.3);
+  color: var(--gold);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: 8px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  padding: 12px 28px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.3s;
+}
+.download-btn:hover {
+  background: rgba(184,150,90,0.15);
+}
+
+/* Instructions */
+.instructions {
+  width: 100%;
+  max-width: 440px;
+  margin-top: 32px;
+}
+.inst-title {
+  font-size: 8px;
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.inst-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(184,150,90,0.15);
+}
+.inst-step {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 16px;
+  background: rgba(184,150,90,0.03);
+  border: 1px solid rgba(184,150,90,0.08);
+}
+.inst-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 24px;
+  font-weight: 300;
+  color: rgba(184,150,90,0.4);
+  line-height: 1;
+  flex-shrink: 0;
+}
+.inst-text {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--warm-gray);
+  line-height: 1.7;
+}
+.inst-text strong { color: var(--cream); font-weight: 400; }
+
+.nav-link {
+  display: inline-block;
+  margin-top: 40px;
+  font-size: 8px;
+  letter-spacing: 0.4em;
+  color: var(--warm-gray);
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+.nav-link:hover { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<div class="brand">KAAB</div>
+<div class="subtitle">Generador de Códigos QR</div>
+
+<div class="card">
+  <label class="field-label">URL de tu GitHub Pages</label>
+  <input type="text" id="base-url" placeholder="https://tu-usuario.github.io/kaab" value="">
+
+  <label class="field-label">Modelo de sombrero</label>
+  <select id="hat-model">
+    <option value="mariposa">Mariposa Monarca — Modelo 01</option>
+    <option value="aguila">El Águila — Modelo 02</option>
+    <option value="ajolote">El Ajolote — Modelo 03</option>
+  </select>
+
+  <label class="field-label">Número de pieza</label>
+  <input type="number" id="piece-num" value="1" min="1" max="30">
+
+  <button class="gen-btn" onclick="generateQR()">✦ &nbsp; Generar Código QR</button>
+
+  <div id="qr-output">
+    <div class="qr-divider"></div>
+    <div class="qr-center">
+      <canvas id="qr-canvas"></canvas>
+      <div class="qr-serial" id="qr-serial"></div>
+      <div class="qr-url" id="qr-url-display"></div>
+      <a class="download-btn" id="download-btn" download="kaab-qr.png">↓ &nbsp; Descargar QR</a>
+    </div>
+  </div>
+</div>
+
+<div class="instructions">
+  <div class="inst-title">Cómo usar</div>
+
+  <div class="inst-step">
+    <div class="inst-num">1</div>
+    <div class="inst-text">
+      <strong>Ingresa tu URL de GitHub Pages.</strong> Después de seguir el tutorial de deployment, tendrás una URL como <em>https://tu-usuario.github.io/kaab</em>
+    </div>
+  </div>
+
+  <div class="inst-step">
+    <div class="inst-num">2</div>
+    <div class="inst-text">
+      <strong>Selecciona el modelo</strong> de sombrero y el número de pieza. El QR apuntará directamente al Try-On de ese sombrero.
+    </div>
+  </div>
+
+  <div class="inst-step">
+    <div class="inst-num">3</div>
+    <div class="inst-text">
+      <strong>Descarga el QR</strong> en alta resolución e imprímelo. Pégalo dentro del sombrero o en su empaque.
+    </div>
+  </div>
+
+  <div class="inst-step">
+    <div class="inst-num">4</div>
+    <div class="inst-text">
+      <strong>Al escanearlo</strong> con cualquier cámara de iPhone o Android, abrirá directamente la experiencia AR en el navegador, sin descargar nada.
+    </div>
+  </div>
+</div>
+
+<a href="index.html" class="nav-link">← Volver al certificado</a>
+
+<script>
+const HAT_CODES = {
+  mariposa: { code: 'KBM', name: 'Mariposa Monarca' },
+  aguila:   { code: 'KBA', name: 'El Águila' },
+  ajolote:  { code: 'KBJ', name: 'El Ajolote' },
+};
+
+function generateQR() {
+  const baseUrl = document.getElementById('base-url').value.trim().replace(/\/$/, '');
+  const model   = document.getElementById('hat-model').value;
+  const piece   = String(document.getElementById('piece-num').value).padStart(3, '0');
+
+  if (!baseUrl) {
+    alert('Por favor ingresa la URL de tu GitHub Pages primero.');
+    return;
+  }
+
+  const hat    = HAT_CODES[model];
+  const serial = `${hat.code}-2025-${piece}`;
+  const url    = `${baseUrl}/tryon.html?hat=${model}&serial=${serial}`;
+
+  const canvas = document.getElementById('qr-canvas');
+
+  QRCode.toCanvas(canvas, url, {
+    width: 240,
+    margin: 2,
+    color: {
+      dark: '#1A1612',
+      light: '#F5F0E8',
+    },
+    errorCorrectionLevel: 'H',
+  }, (err) => {
+    if (err) { console.error(err); return; }
+
+    document.getElementById('qr-serial').textContent = serial;
+    document.getElementById('qr-url-display').textContent = url;
+
+    // Download link
+    const dl = document.getElementById('download-btn');
+    dl.href = canvas.toDataURL('image/png');
+    dl.download = `kaab-qr-${serial}.png`;
+
+    document.getElementById('qr-output').classList.add('show');
+    document.getElementById('qr-output').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+
+// Pre-fill URL if running on GitHub Pages
+if (location.hostname.includes('github.io')) {
+  const parts = location.pathname.split('/');
+  const repo = parts[1] || 'kaab';
+  document.getElementById('base-url').value = `https://${location.hostname}/${repo}`;
+}
+</script>
+</body>
+</html>

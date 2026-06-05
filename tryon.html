@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>KAAB — AR Try-On</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Josefin+Sans:wght@100;300&display=swap" rel="stylesheet">
+
+<!-- MindAR + Three.js (face tracking) -->
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-face.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-face-three.prod.js"></script>
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --gold: #B8965A;
+  --cream: #F5F0E8;
+  --obsidian: #1A1612;
+  --warm-gray: #8A8178;
+}
+
+body {
+  background: #000;
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 300;
+  overflow: hidden;
+  height: 100svh;
+  width: 100vw;
+}
+
+/* ── LOADING SCREEN ── */
+#loading {
+  position: fixed; inset: 0;
+  background: var(--obsidian);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  transition: opacity 0.6s ease;
+}
+#loading.hidden { opacity: 0; pointer-events: none; }
+
+.load-brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 48px;
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+}
+.load-text {
+  font-size: 9px;
+  letter-spacing: 0.5em;
+  color: var(--warm-gray);
+  text-transform: uppercase;
+}
+.load-bar-wrap {
+  width: 160px;
+  height: 1px;
+  background: rgba(184,150,90,0.15);
+  position: relative;
+  overflow: hidden;
+}
+.load-bar {
+  height: 100%;
+  background: var(--gold);
+  width: 0%;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 8px rgba(184,150,90,0.6);
+}
+.load-status {
+  font-size: 8px;
+  letter-spacing: 0.3em;
+  color: rgba(138,129,120,0.6);
+  text-transform: uppercase;
+  min-height: 16px;
+}
+
+/* ── AR CONTAINER ── */
+#ar-container {
+  position: fixed; inset: 0;
+  width: 100vw;
+  height: 100svh;
+}
+#ar-container canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ── UI OVERLAY ── */
+#ui-overlay {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0;
+}
+
+/* Top bar */
+.ui-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, transparent 100%);
+  pointer-events: all;
+}
+.ui-brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+}
+.ui-back {
+  font-size: 8px;
+  letter-spacing: 0.4em;
+  color: var(--cream);
+  text-transform: uppercase;
+  text-decoration: none;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  padding: 10px 16px;
+  cursor: pointer;
+  pointer-events: all;
+}
+
+/* Face guide ring */
+.face-guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -58%);
+  width: min(280px, 70vw);
+  height: min(340px, 55vh);
+  border: 1px solid rgba(184,150,90,0.4);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  box-shadow:
+    0 0 0 1px rgba(184,150,90,0.1),
+    inset 0 0 40px rgba(184,150,90,0.03);
+  animation: pulse-ring 2.5s ease-in-out infinite;
+}
+.face-guide::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 1px solid rgba(184,150,90,0.15);
+  border-radius: inherit;
+}
+@keyframes pulse-ring {
+  0%,100% { border-color: rgba(184,150,90,0.3); }
+  50% { border-color: rgba(184,150,90,0.7); }
+}
+
+/* Corner markers */
+.corner { position: absolute; width: 20px; height: 20px; }
+.corner-tl { top: -1px; left: -1px; border-top: 2px solid var(--gold); border-left: 2px solid var(--gold); }
+.corner-tr { top: -1px; right: -1px; border-top: 2px solid var(--gold); border-right: 2px solid var(--gold); }
+.corner-bl { bottom: -1px; left: -1px; border-bottom: 2px solid var(--gold); border-left: 2px solid var(--gold); }
+.corner-br { bottom: -1px; right: -1px; border-bottom: 2px solid var(--gold); border-right: 2px solid var(--gold); }
+
+/* Bottom UI */
+.ui-bottom {
+  padding: 0 0 32px;
+  background: linear-gradient(0deg, rgba(0,0,0,0.85) 0%, transparent 100%);
+  pointer-events: all;
+}
+
+/* Hat selector */
+.hat-selector {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 24px 20px;
+}
+.hat-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(184,150,90,0.2);
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+  min-width: 80px;
+}
+.hat-btn.active {
+  border-color: var(--gold);
+  background: rgba(184,150,90,0.12);
+}
+.hat-btn-icon { font-size: 22px; }
+.hat-btn-name {
+  font-size: 7px;
+  letter-spacing: 0.3em;
+  color: var(--cream);
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* Status / instruction pill */
+.ui-status {
+  text-align: center;
+  padding: 0 24px 16px;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(184,150,90,0.2);
+  padding: 8px 20px;
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  color: var(--warm-gray);
+  text-transform: uppercase;
+}
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: blink 1.5s ease-in-out infinite;
+}
+@keyframes blink {
+  0%,100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* Certificate button */
+.cert-btn {
+  display: block;
+  margin: 12px 24px 0;
+  background: rgba(184,150,90,0.1);
+  border: 1px solid rgba(184,150,90,0.3);
+  color: var(--gold);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: 8px;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  padding: 14px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ── ERROR SCREEN ── */
+#error-screen {
+  display: none;
+  position: fixed; inset: 0;
+  background: var(--obsidian);
+  z-index: 300;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 40px;
+  text-align: center;
+}
+#error-screen.show { display: flex; }
+.error-icon { font-size: 40px; }
+.error-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 24px;
+  font-weight: 300;
+  color: var(--cream);
+}
+.error-text {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  color: var(--warm-gray);
+  line-height: 1.8;
+  max-width: 320px;
+}
+.error-btn {
+  background: rgba(184,150,90,0.1);
+  border: 1px solid rgba(184,150,90,0.3);
+  color: var(--gold);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  padding: 14px 32px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="load-brand">KAAB</div>
+  <div class="load-text">Iniciando experiencia AR</div>
+  <div class="load-bar-wrap"><div class="load-bar" id="loadBar"></div></div>
+  <div class="load-status" id="loadStatus">Cargando motor de visión...</div>
+</div>
+
+<!-- ERROR -->
+<div id="error-screen">
+  <div class="error-icon">◈</div>
+  <div class="error-title">Cámara requerida</div>
+  <div class="error-text">
+    Para la experiencia AR necesitamos acceso a tu cámara.<br><br>
+    Por favor permite el acceso cuando tu dispositivo lo solicite, o verifica que estás usando Safari (iOS) o Chrome (Android).
+  </div>
+  <button class="error-btn" onclick="location.reload()">Intentar de nuevo</button>
+  <a href="index.html" style="font-size:8px; letter-spacing:0.3em; color:var(--warm-gray); text-transform:uppercase; margin-top:8px;">← Ver certificado</a>
+</div>
+
+<!-- AR VIEWPORT -->
+<div id="ar-container"></div>
+
+<!-- UI OVERLAY -->
+<div id="ui-overlay">
+  <div class="ui-top">
+    <div class="ui-brand">KAAB</div>
+    <a href="index.html" class="ui-back">← Certificado</a>
+  </div>
+
+  <div class="face-guide">
+    <div class="corner corner-tl"></div>
+    <div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div>
+    <div class="corner corner-br"></div>
+  </div>
+
+  <div class="ui-bottom">
+    <div class="ui-status">
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        <span id="statusText">Posiciona tu rostro en el marco</span>
+      </div>
+    </div>
+
+    <div class="hat-selector">
+      <button class="hat-btn active" onclick="switchHat(0)" id="btn0">
+        <span class="hat-btn-icon">🦋</span>
+        <span class="hat-btn-name">Mariposa</span>
+      </button>
+      <button class="hat-btn" onclick="switchHat(1)" id="btn1">
+        <span class="hat-btn-icon">🦅</span>
+        <span class="hat-btn-name">Águila</span>
+      </button>
+      <button class="hat-btn" onclick="switchHat(2)" id="btn2">
+        <span class="hat-btn-icon">◎</span>
+        <span class="hat-btn-name">Ajolote</span>
+      </button>
+    </div>
+
+    <a href="index.html" class="cert-btn">✦ &nbsp; Ver certificado de autenticidad</a>
+  </div>
+</div>
+
+<script>
+// ── HAT MODELS ──
+// Each hat is defined by its color and motif painted on the band
+// We build them procedurally with Three.js geometry (no external .glb needed)
+const HATS = [
+  { name: 'Mariposa Monarca', brimColor: 0xE8DBC8, bandColor: 0xC4956A, motifColor: 0xE8650A, label: 'Mariposa' },
+  { name: 'El Águila',        brimColor: 0xF0EAD8, bandColor: 0xB8845A, motifColor: 0x7A4010, label: 'Águila' },
+  { name: 'El Ajolote',       brimColor: 0xEEE0D8, bandColor: 0xD4A080, motifColor: 0xE87898, label: 'Ajolote' },
+];
+
+let currentHat = 0;
+let hatGroup = null;
+let mindarThree = null;
+let started = false;
+
+// ── LOADING PROGRESS ──
+const loadBar = document.getElementById('loadBar');
+const loadStatus = document.getElementById('loadStatus');
+
+function setProgress(pct, text) {
+  loadBar.style.width = pct + '%';
+  if (text) loadStatus.textContent = text;
+}
+
+// ── BUILD HAT GEOMETRY ──
+function buildHat(config) {
+  const group = new THREE.Group();
+
+  // Materials
+  const brimMat = new THREE.MeshStandardMaterial({
+    color: config.brimColor,
+    roughness: 0.85,
+    metalness: 0.0,
+  });
+  const crownMat = new THREE.MeshStandardMaterial({
+    color: config.brimColor,
+    roughness: 0.88,
+    metalness: 0.0,
+  });
+  const bandMat = new THREE.MeshStandardMaterial({
+    color: config.bandColor,
+    roughness: 0.7,
+    metalness: 0.05,
+  });
+
+  // Crown (top dome) — CylinderGeometry tapered
+  const crownGeo = new THREE.CylinderGeometry(0.09, 0.115, 0.14, 32, 4, false);
+  // Slightly dome the top verts
+  const pos = crownGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const r = Math.sqrt(pos.getX(i)**2 + pos.getZ(i)**2);
+    if (y > 0.05) {
+      const dome = Math.cos((r / 0.09) * Math.PI * 0.5) * 0.025;
+      pos.setY(i, y + dome);
+    }
+  }
+  crownGeo.computeVertexNormals();
+  const crown = new THREE.Mesh(crownGeo, crownMat);
+  crown.position.y = 0.01;
+  group.add(crown);
+
+  // Brim — flat torus-like ring
+  const brimGeo = new THREE.CylinderGeometry(0.26, 0.25, 0.012, 48, 1, false);
+  // Curve brim edges slightly down
+  const brimPos = brimGeo.attributes.position;
+  for (let i = 0; i < brimPos.count; i++) {
+    const x = brimPos.getX(i);
+    const z = brimPos.getZ(i);
+    const r = Math.sqrt(x*x + z*z);
+    if (r > 0.13) {
+      const sag = ((r - 0.13) / 0.12) * 0.018;
+      brimPos.setY(i, brimPos.getY(i) - sag);
+    }
+  }
+  brimGeo.computeVertexNormals();
+  const brim = new THREE.Mesh(brimGeo, brimMat);
+  brim.position.y = -0.055;
+  group.add(brim);
+
+  // Band (thin ring around base of crown)
+  const bandGeo = new THREE.CylinderGeometry(0.117, 0.117, 0.032, 32);
+  const band = new THREE.Mesh(bandGeo, bandMat);
+  band.position.y = -0.025;
+  group.add(band);
+
+  // Weave texture lines (thin rings on crown)
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xC8B890, roughness: 1, metalness: 0 });
+  for (let i = 0; i < 6; i++) {
+    const y = -0.015 + i * 0.023;
+    const r = 0.115 - i * 0.004;
+    const ringGeo = new THREE.TorusGeometry(r, 0.0012, 6, 48);
+    const ring = new THREE.Mesh(ringGeo, lineMat);
+    ring.position.y = y;
+    ring.rotation.x = Math.PI / 2;
+    group.add(ring);
+  }
+
+  // Small motif indicator (colored sphere on band front)
+  const motifMat = new THREE.MeshStandardMaterial({ color: config.motifColor, roughness: 0.5, metalness: 0.1 });
+  const motifGeo = new THREE.SphereGeometry(0.012, 12, 12);
+  const motif = new THREE.Mesh(motifGeo, motifMat);
+  motif.position.set(0, -0.025, 0.118);
+  group.add(motif);
+  // Two flanking smaller spheres to hint at motif
+  [-0.022, 0.022].forEach(offset => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), motifMat);
+    s.position.set(offset, -0.018, 0.116);
+    group.add(s);
+  });
+
+  return group;
+}
+
+// ── SWITCH HAT ──
+function switchHat(idx) {
+  currentHat = idx;
+  document.querySelectorAll('.hat-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+
+  if (!mindarThree || !hatGroup) return;
+
+  // Remove old hat meshes, keep lights
+  const toRemove = [];
+  hatGroup.children.forEach(c => { if (c.type !== 'DirectionalLight' && c.type !== 'AmbientLight' && c.type !== 'HemisphereLight') toRemove.push(c); });
+  toRemove.forEach(c => hatGroup.remove(c));
+
+  const newHat = buildHat(HATS[idx]);
+  newHat.children.forEach(c => hatGroup.add(c));
+}
+
+// ── MAIN AR INIT ──
+async function initAR() {
+  setProgress(10, 'Inicializando rastreador facial...');
+
+  try {
+    mindarThree = new window.MINDAR.FACE.MindARThree({
+      container: document.querySelector('#ar-container'),
+      uiLoading: 'no',
+      uiScanning: 'no',
+      uiError: 'no',
+    });
+
+    setProgress(30, 'Configurando escena 3D...');
+
+    const { renderer, scene, camera } = mindarThree;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.shadowMap.enabled = true;
+
+    // Lighting
+    const ambient = new THREE.AmbientLight(0xfff5e0, 0.7);
+    scene.add(ambient);
+
+    const hemi = new THREE.HemisphereLight(0xfff8f0, 0x805530, 0.4);
+    scene.add(hemi);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(1, 3, 2);
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight(0xffe8c0, 0.3);
+    fillLight.position.set(-2, 0, 1);
+    scene.add(fillLight);
+
+    setProgress(55, 'Construyendo modelo del sombrero...');
+
+    // Anchor to forehead (landmark 10 = top of head area)
+    const anchor = mindarThree.addAnchor(10);
+    hatGroup = new THREE.Group();
+
+    // Add lights to anchor group too for consistency
+    const aLight = new THREE.DirectionalLight(0xfff0d0, 0.5);
+    aLight.position.set(0, 2, 1);
+    hatGroup.add(aLight);
+
+    const hat = buildHat(HATS[currentHat]);
+    hat.children.forEach(c => hatGroup.add(c));
+
+    // Position hat above forehead anchor
+    // MindAR face anchor 10 is roughly at the top of the head
+    // Fine-tuned offset: up and slightly forward
+    hatGroup.position.set(0, 0.12, 0.05);
+    hatGroup.rotation.set(0.08, 0, 0); // slight tilt forward
+    hatGroup.scale.setScalar(1.6);
+
+    anchor.group.add(hatGroup);
+
+    setProgress(80, 'Solicitando acceso a cámara...');
+
+    // Face detected callback
+    anchor.onTargetFound = () => {
+      document.getElementById('statusText').textContent = '✦ Sombrero KAAB detectado';
+      document.querySelector('.status-dot').style.background = '#6B8E62';
+    };
+    anchor.onTargetLost = () => {
+      document.getElementById('statusText').textContent = 'Posiciona tu rostro en el marco';
+      document.querySelector('.status-dot').style.background = 'var(--gold)';
+    };
+
+    setProgress(90, 'Calibrando...');
+    await mindarThree.start();
+    setProgress(100, 'Listo');
+
+    // Hide loading
+    setTimeout(() => {
+      document.getElementById('loading').classList.add('hidden');
+      setTimeout(() => document.getElementById('loading').style.display = 'none', 700);
+    }, 400);
+
+    // Render loop
+    renderer.setAnimationLoop(() => {
+      renderer.render(scene, camera);
+    });
+
+    started = true;
+
+  } catch(err) {
+    console.error('AR init error:', err);
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('error-screen').classList.add('show');
+  }
+}
+
+// ── START ──
+window.addEventListener('load', () => {
+  // Small delay to let fonts load
+  setTimeout(initAR, 600);
+});
+
+// ── RESIZE ──
+window.addEventListener('resize', () => {
+  if (mindarThree) {
+    mindarThree.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+});
+</script>
+</body>
+</html>
